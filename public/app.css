@@ -909,15 +909,14 @@ html[data-theme="light"] .card,html[data-theme="light"] .glass,html[data-theme="
 /* ====== Paneles del personal: el muelle de carga ======
    Fotos generadas para NetPack (Qwen-Image): el muelle de carga al anochecer (tema oscuro) y en la mañana (tema claro).
    En oscuro la apaga un velo cálido; en claro, el gris de la neblina. */
-.bg-photo.panel{background-image:url(assets/fondo-panel.jpg?v=2);background-position:center 55%}
-html[data-theme="light"] .bg-photo.panel{background-image:url(assets/fondo-panel-claro.jpg?v=1);background-position:center 60%}
+.bg-photo.panel{background-image:url(assets/fondo-panel.jpg?v=3);background-position:center 58%}
+html[data-theme="light"] .bg-photo.panel{background-image:url(assets/fondo-panel-claro.jpg?v=1)}
 /* Sin velo: las fotos del muelle se ven con sus colores originales en los dos temas */
 body.staff .bg-photo.panel::after{content:none}
-/* sin velo, el menú lleva su propio vidrio y el texto suelto una sombra suave para leerse sobre la foto */
-@media (min-width:981px){body.staff .shell .side{background:var(--g1);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border-right:1px solid var(--g3)}}
-.shell .side a{opacity:.9}
-.shell .top h2,.shell .top .ctx{text-shadow:0 1px 2px rgb(0 0 0 / .45),0 0 18px rgb(0 0 0 / .35)}
-html[data-theme="light"] .shell .top h2,html[data-theme="light"] .shell .top .ctx{text-shadow:0 1px 2px rgb(255 255 255 / .7),0 0 18px rgb(255 255 255 / .6)}
+/* sin velo: el menú es transparente y el texto suelto lleva una sombra suave para leerse sobre la foto */
+.shell .side a{opacity:.95}
+.shell .side a:not(.on):not(.brand),.shell .top h2,.shell .top .ctx{text-shadow:0 1px 2px rgb(0 0 0 / .45),0 0 18px rgb(0 0 0 / .35)}
+html[data-theme="light"] .shell .side a:not(.on):not(.brand),html[data-theme="light"] .shell .top h2,html[data-theme="light"] .shell .top .ctx{text-shadow:0 1px 2px rgb(255 255 255 / .7),0 0 18px rgb(255 255 255 / .6)}
 .shell{--g1:rgb(27 25 20 / .6);--g2:rgb(255 248 235 / .05);--g3:rgb(255 248 235 / .1);--s-ink:#EEE9DF;--s-soft:#B3AB9D;--s1-solid:#18160F;--sand:#E6C79C}
 html[data-theme="light"] .shell{--g1:rgb(250 248 243 / .74);--g2:rgb(40 36 26 / .045);--g3:rgb(40 36 26 / .09);--s-ink:#1D1C18;--s-soft:#5A564C;--s1-solid:#FAF8F3;--sand:#8C5A1E}
 /* jerarquía de radios: paneles 16, controles 10, píldoras 999 */
@@ -1071,3 +1070,10 @@ img.proof{display:block;max-width:100%;max-height:60vh;border-radius:10px;margin
 .shell .top{padding-right:96px}
 @media (max-width:980px){.staff-theme{top:20px;right:16px;width:38px;height:38px}.shell .top{padding-right:64px}}
 body.staff .shell .top .ctx,body.staff .shell .top .ctx span{color:var(--s-ink)}
+
+/* Cambio de tema: barrido circular desde el botón (View Transitions). Sin soporte o con movimiento reducido, cambia al instante. */
+html.theme-sweep::view-transition-group(root){animation-duration:.7s}
+html.theme-sweep::view-transition-old(root){animation:none;mix-blend-mode:normal}
+html.theme-sweep::view-transition-new(root){mix-blend-mode:normal;animation:theme-sweep .7s cubic-bezier(.65,0,.35,1) both}
+@keyframes theme-sweep{from{clip-path:circle(0 at var(--sweep-x,100%) var(--sweep-y,0))}to{clip-path:circle(var(--sweep-r,150vmax) at var(--sweep-x,100%) var(--sweep-y,0))}}
+html.theme-sweep *{view-transition-name:none!important}

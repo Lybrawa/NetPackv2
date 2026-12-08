@@ -97,10 +97,23 @@ addEventListener('hashchange', () => {
 document.addEventListener('np:unauthorized', () => { session.user = null; toast('Tu sesión terminó. Vuelve a ingresar.', 'err'); location.hash = 'login'; });
 document.addEventListener('np:must-change', () => { location.hash = 'clave'; });
 
-function toggleTheme() {
-  const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('np-theme', t); } catch { /* modo privado */ }
+}
+// El nuevo tema se revela con un círculo que crece desde el botón hasta cubrir la pantalla.
+function toggleTheme(e) {
+  const root = document.documentElement;
+  const t = root.dataset.theme === 'light' ? 'dark' : 'light';
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { applyTheme(t); return; }
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  root.style.setProperty('--sweep-x', `${x}px`);
+  root.style.setProperty('--sweep-y', `${y}px`);
+  root.style.setProperty('--sweep-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+  root.classList.add('theme-sweep');
+  const vt = document.startViewTransition(() => applyTheme(t));
+  vt.finished.finally(() => root.classList.remove('theme-sweep'));
 }
 $$('[data-theme-toggle]').forEach(b => b.addEventListener('click', toggleTheme));
 $$('[data-logout]').forEach(b => b.addEventListener('click', async () => {
