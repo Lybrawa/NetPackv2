@@ -1,50 +1,90 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Constitución de NetPack
+
+NetPack es un sistema de envío y rastreo de encomiendas para agencias en Ayacucho, Ica, Lima
+y Junín: registro en ventanilla, cobro, despacho en vehículos, paradas intermedias, entrega
+y rastreo público.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Todo en el plan gratuito de Cloudflare
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- La aplicación MUST correr completa en Cloudflare Workers con Static Assets y una base D1.
+- NO se usan R2, KV para escrituras frecuentes, colas de pago, pasarelas de pago, SMS ni
+  correo transaccional de pago. Agregar un servicio de pago requiere enmendar esta constitución.
+- Cada diseño MUST respetar los límites free: 100 000 peticiones/día, 10 ms de CPU por
+  petición, D1 de 500 MB con 5 M filas leídas y 100 000 escrituras por día, y como máximo
+  50 consultas por invocación.
+- Los archivos subidos (fotos de entrega, constancias) MUST comprimirse en el navegador y
+  guardarse en D1 con un límite de 300 KB cada uno.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Razón: es un proyecto de curso para una empresa pequeña sin presupuesto.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Privacidad del cliente
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- El rastreo público MUST mostrar solo el estado, las paradas y nombres reducidos a
+  iniciales (por ejemplo "R. A***** M.").
+- DNI, teléfono y nombre completo MUST mostrarse solo a personal autenticado.
+- Las contraseñas MUST guardarse con PBKDF2-SHA-256 (WebCrypto, 100 000 iteraciones o más)
+  y sal única; nunca en texto plano ni en registros.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Razón: los datos de remitentes y destinatarios son datos personales (Ley N.° 29733).
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Roles y mínimo privilegio
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Existen tres roles: administración, atención (ligada a una agencia) y chofer (ligado a un
+  vehículo).
+- Toda ruta de la API MUST validar la sesión y el rol en el servidor; ocultar botones en el
+  frontend no cuenta como control de acceso.
+- Atención solo opera sobre encomiendas que salen de, pasan por o llegan a su agencia. El
+  chofer solo ve y escanea las encomiendas de su vehículo.
+- Las sesiones MUST viajar en una cookie `HttpOnly`, `Secure` y `SameSite=Lax`, y caducar.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### IV. Trazabilidad inmutable
+
+- Cada cambio de estado de una encomienda MUST registrarse como un evento nuevo con
+  agencia, usuario, vehículo si aplica, y fecha y hora en zona `America/Lima`.
+- Los eventos NO se editan ni se borran; una corrección es un evento nuevo que la explica.
+- Los pagos registran medio, monto, número de operación y quién los verificó.
+
+Razón: el cliente y la empresa necesitan saber dónde estuvo cada paquete y quién lo tocó.
+
+### V. Simplicidad
+
+- Un solo Worker sirve la API JSON y los archivos estáticos.
+- El acceso a datos es SQL directo con consultas preparadas (`prepare().bind()`); no hay ORM.
+- El frontend es HTML, CSS y JavaScript sin framework, construido a partir del prototipo
+  aprobado. Toda dependencia nueva MUST justificarse en el plan.
+
+### VI. Pruebas de dominio antes de desplegar
+
+- Las reglas de dominio (cálculo de tarifas, transiciones de estado, permisos por rol,
+  enmascarado de datos) MUST tener pruebas automatizadas.
+- `npm test` MUST pasar antes de cada `wrangler deploy`.
+
+## Restricciones técnicas
+
+- Plataforma: Cloudflare Workers (TypeScript), Static Assets, D1 (SQLite).
+- Las migraciones de D1 viven en `migrations/` y se aplican con `wrangler d1 migrations`.
+- Los secretos (por ejemplo la contraseña inicial del administrador) van en `wrangler secret`,
+  nunca en el repositorio.
+- Idioma de la interfaz, mensajes y documentos: español de Perú. Moneda: soles (S/), con dos
+  decimales y montos guardados en céntimos enteros.
+- Accesibilidad básica: contraste AA, foco visible, navegación con teclado y respeto de
+  `prefers-reduced-motion`.
+
+## Flujo de desarrollo
+
+- Orden: prototipo aprobado → especificación → plan → tareas → implementación.
+- El prototipo visual vive en `prototype/` y NO se sube al repositorio.
+- Antes de desplegar: `npm test`, revisión de tipos y prueba local con `wrangler dev`.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- Esta constitución prevalece sobre cualquier otra práctica del proyecto.
+- Toda enmienda se documenta en este archivo con su versión y fecha. Versionado semántico:
+  MAJOR al quitar o redefinir un principio, MINOR al agregar uno o ampliarlo, PATCH en
+  aclaraciones.
+- Cada plan MUST incluir una verificación contra estos principios; toda excepción se
+  justifica por escrito en el plan.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07

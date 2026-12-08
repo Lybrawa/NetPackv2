@@ -1,0 +1,17 @@
+{
+  "name": "netpack",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NetPack: envío y rastreo de encomiendas en Cloudflare Workers + D1",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test test/",
+    "db:local": "wrangler d1 migrations apply netpack --local",
+    "db:remote": "wrangler d1 migrations apply netpack --remote",
+    "deploy": "npm test && wrangler d1 migrations apply netpack --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}
