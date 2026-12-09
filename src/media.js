@@ -1,15 +1,15 @@
 // Archivos en R2 (binding MEDIA). La base solo guarda la ruta "/media/<carpeta>/<nombre>".
 //  - sitio/       fotos y videos de la web, públicos (se suben con `npm run media:remote`)
+//  - qr/          QR de cobro de cada agencia, público: el asistente se lo muestra al cliente para pagar
 //  - perfiles/    fotos de perfil del personal        ┐
 //  - entregas/    fotos de la entrega                 ├ solo con sesión iniciada
-//  - constancias/ capturas de pago                    │
-//  - qr/          QR de cobro de cada agencia         ┘
+//  - constancias/ capturas de pago                    ┘
 import { HttpError } from './http.js';
 import { currentUser } from './auth.js';
 
 const TYPES = { jpeg: 'jpg', png: 'png', webp: 'webp' };
 const DATA_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
-const PRIVATE = ['perfiles', 'entregas', 'constancias', 'qr'];
+const PRIVATE = ['perfiles', 'entregas', 'constancias'];
 const PATH_RE = /^\/media\/(sitio|perfiles|entregas|constancias|qr)\/[A-Za-z0-9._-]+$/;
 
 export const isMediaPath = (v, folder) => typeof v === 'string' && PATH_RE.test(v) && v.startsWith(`/media/${folder}/`);

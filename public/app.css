@@ -1238,6 +1238,33 @@ html[data-theme="light"] .field:has(:required:not(:disabled)):focus-within > lab
    (crema en el tema claro). Ahora usa el alto con la barra escondida (lvh) y su contenedor es oscuro. */
 .story{background:#020307}
 @supports (height:100lvh){.stage{height:100lvh}}
+/* asistente de rastreo (Workers AI) en la pantalla de una guía */
+.ask h4{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:4px}
+.ask h4 [data-lucide],.ask h4 svg{width:17px;height:17px;color:var(--gold)}
+.ask-sub{color:var(--dim);font-size:.84rem;margin-bottom:14px}
+.ask-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ask-chip{background:transparent;border:1px solid var(--line);color:var(--mist);border-radius:999px;padding:6px 12px;font:inherit;font-size:.82rem;cursor:pointer;transition:background-color .15s,color .15s,border-color .15s}
+.ask-chip:hover{background:var(--hover);color:var(--light);border-color:var(--ctl-line)}
+.ask-log{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto}
+.ask-log:not(:empty){margin-bottom:12px}
+.ask-msg{margin:0;padding:9px 13px;border-radius:14px;font-size:.92rem;line-height:1.45;max-width:92%;overflow-wrap:anywhere}
+.ask-msg.me{align-self:flex-end;background:var(--ivory);color:var(--on-ivory,#06070b);border-bottom-right-radius:4px}
+.ask-msg.bot{align-self:flex-start;background:var(--hover);border:1px solid var(--line);color:var(--light);border-bottom-left-radius:4px}
+.ask-msg.wait{color:var(--dim);font-style:italic}
+.ask-msg.err{color:var(--bad);border-color:rgb(242 139 130 / .4)}
+.ask-pay{align-self:flex-start;display:flex;gap:14px;align-items:center;max-width:92%;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--night)}
+.ask-pay img{width:128px;height:128px;object-fit:contain;border-radius:10px;background:#fff;padding:6px;flex:none}
+.ask-pay-info{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:.86rem;color:var(--mist);overflow-wrap:anywhere}
+.ask-pay-info strong{font-size:1.25rem;color:var(--gold)}
+.ask-pay-info b{color:var(--light);font-weight:600}
+.ask-pay-info small{display:flex;gap:6px;margin-top:6px;color:var(--dim);font-size:.78rem;line-height:1.4}
+.ask-pay-info small svg{width:14px;height:14px;flex:none;margin-top:2px}
+@media (max-width:520px){.ask-pay{flex-direction:column;align-items:flex-start}}
+.ask-form{display:flex;gap:8px}
+.ask-form input{flex:1;min-width:0;background:var(--night);border:1px solid var(--ctl-line);border-radius:999px;padding:9px 14px;outline:none}
+.ask-form input:focus{border-color:var(--sky)}
+html[data-theme="light"] .ask-form input{background:#fff}
+.ask-form .btn{flex:none;width:40px;height:40px;padding:0;border-radius:50%}
 /* en el acceso nada puede ensanchar la página hacia los lados */
 #v-login,#v-clave{overflow-x:clip}
 

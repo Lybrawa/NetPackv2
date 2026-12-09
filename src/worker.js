@@ -15,6 +15,7 @@ import { panel } from './api/panel.js';
 import { serveMedia } from './media.js';
 import { verifyTurnstile, turnstileOn } from './turnstile.js';
 import { cachedJson, bumpCache, invalidates } from './cache.js';
+import * as assistant from './assistant.js';
 
 // Consultas frecuentes que se sirven desde la caché (ver src/cache.js).
 const fromCache = {
@@ -30,6 +31,8 @@ const fromCache = {
 const ROUTES = [
   ['GET', '/api/public/track/:code', null, fromCache.track],
   ['GET', '/api/public/info', null, fromCache.info],
+  // asistente de rastreo (Workers AI): responde sobre una guía con sus datos públicos
+  ['POST', '/api/public/ask', null, assistant.ask],
 
   ['GET', '/api/auth/config', null, ({ env }) => json({ turnstile: turnstileOn(env) && env.TURNSTILE_SITE_KEY ? env.TURNSTILE_SITE_KEY : null }, 200,
     { 'cache-control': 'public, max-age=600' })],

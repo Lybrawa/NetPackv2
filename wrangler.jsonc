@@ -20,6 +20,8 @@
   "r2_buckets": [
     { "binding": "MEDIA", "bucket_name": "netpack-media" }
   ],
+  // Workers AI: asistente de rastreo (src/assistant.js)
+  "ai": { "binding": "AI" },
   // clave pública del widget de Turnstile; el secreto va con `wrangler secret put TURNSTILE_SECRET`
   "vars": { "TURNSTILE_SITE_KEY": "0x4AAAAAAGlb9lCYdReICddB" },
   "observability": { "enabled": true }

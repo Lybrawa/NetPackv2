@@ -35,6 +35,7 @@ export async function renderTrack(code) {
   catch (e) { page.innerHTML = notFound(e.message); icons(); return; }
   const { agencies } = await loadInfo();
   page.innerHTML = String(trackView(t, agencies));
+  bindAsk(t.code);
   icons();
 }
 
@@ -110,8 +111,65 @@ function trackView(t, agencies) {
             `Presenta el DNI del destinatario y el código de guía en ${t.pickup.agency}, ${t.pickup.address}. ${t.pickup.hours}.`}
             ${t.pay.ok || t.status === 'entregada' ? '' : ` Monto por pagar: ${money(t.pay.amount_cents)}; puedes pagar con Yape, Plin o en efectivo en ventanilla.`}</p>
         </div>
+        <div class="glass pad ask" id="ask-box">
+          <h4><i data-lucide="sparkles"></i>Pregúntale a NetPack</h4>
+          <p class="ask-sub">Responde con los datos de esta guía. Puede equivocarse: ante cualquier duda, consulta en la agencia.</p>
+          <div class="ask-chips">${askChips(t).map(q => html`<button type="button" class="ask-chip" data-ask="${q}">${q}</button>`)}</div>
+          <div class="ask-log" id="ask-log" aria-live="polite"></div>
+          <form class="ask-form" id="ask-form" novalidate>
+            <input name="q" maxlength="300" placeholder="Escribe tu pregunta…" aria-label="Tu pregunta sobre esta encomienda" autocomplete="off">
+            <button class="btn btn-primary btn-sm" type="submit" aria-label="Preguntar"><i data-lucide="send"></i></button>
+          </form>
+        </div>
       </div>
     </div>`;
+}
+
+// Preguntas sugeridas según el estado de la guía.
+function askChips(t) {
+  if (t.status === 'entregada') return ['¿Cuándo se entregó?', '¿Dónde se entregó?'];
+  const qs = ['¿Dónde está mi encomienda?', t.status === 'en_destino' ? '¿Qué necesito para recogerla?' : '¿Cuándo llega aproximadamente?'];
+  if (!t.pay.ok) qs.push('¿Cómo pago con QR?');
+  return qs;
+}
+
+// Asistente de rastreo: cada pregunta se envía con el código de la guía; la respuesta se muestra como texto.
+// Tarjeta de cobro: sale de los datos de la agencia, nunca del texto del modelo.
+function payCard(p) {
+  const box = document.createElement('div');
+  box.className = 'ask-pay';
+  box.innerHTML = html`
+    ${p.qr ? html`<img src="${p.qr}" alt="QR de cobro de la agencia ${p.agency}" loading="lazy">` : ''}
+    <div class="ask-pay-info">
+      <strong>${`S/ ${(p.amount_cents / 100).toFixed(2)}`}</strong>
+      <span>A nombre de ${p.holder} · agencia ${p.agency}</span>
+      ${p.account ? html`<span>Interbank <b>${p.account}</b></span>` : ''}
+      ${p.cci ? html`<span>CCI <b>${p.cci}</b></span>` : ''}
+      <small><i data-lucide="info"></i> Guarda la constancia con el número de operación y muéstrala en la agencia: allí confirman tu pago.</small>
+    </div>`;
+  return box;
+}
+
+function bindAsk(code) {
+  const f = $('#ask-form'), log = $('#ask-log');
+  if (!f) return;
+  const input = f.q, btn = f.querySelector('button');
+  const bubble = (cls, text) => { const p = document.createElement('p'); p.className = `ask-msg ${cls}`; p.textContent = text; log.append(p); log.scrollTop = log.scrollHeight; return p; };
+  const send = async question => {
+    question = question.trim();
+    if (!question || btn.disabled) return;
+    bubble('me', question);
+    const wait = bubble('bot wait', 'Revisando tu guía…');
+    input.value = ''; input.disabled = btn.disabled = true;
+    try {
+      const { answer, pay } = await api('POST', '/api/public/ask', { code, question });
+      wait.textContent = answer; wait.classList.remove('wait');
+      if (pay) { log.append(payCard(pay)); icons(); log.scrollTop = log.scrollHeight; }
+    } catch (e) { wait.textContent = e.message; wait.classList.replace('wait', 'err'); }
+    finally { input.disabled = btn.disabled = false; input.focus(); }
+  };
+  f.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+  $$('[data-ask]').forEach(b => b.addEventListener('click', () => send(b.dataset.ask)));
 }
 
 // Cloudflare Turnstile en el ingreso. El servidor dice si está activo y con qué clave de sitio;
