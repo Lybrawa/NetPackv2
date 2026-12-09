@@ -16,6 +16,7 @@ import { serveMedia } from './media.js';
 import { verifyTurnstile, turnstileOn } from './turnstile.js';
 import { cachedJson, bumpCache, invalidates } from './cache.js';
 import * as assistant from './assistant.js';
+import { enforceTransport, withSecurityHeaders, rateLimit } from './security.js';
 
 // Consultas frecuentes que se sirven desde la caché (ver src/cache.js).
 const fromCache = {
@@ -110,6 +111,7 @@ async function api(req, env, url, exec) {
   const { r, m } = hit;
 
   checkOrigin(req, url);
+  await rateLimit(env, req, url);
   const ctx = { req, env, url, exec, params: m.groups ?? {}, user: null, body: await readBody(req) };
 
   if (r.action) {
@@ -125,19 +127,26 @@ async function api(req, env, url, exec) {
   return out instanceof Response ? out : json(out);
 }
 
+async function handle(req, env, url, exec) {
+  if (url.pathname.startsWith('/media/')) return serveMedia(req, env, url, exec);
+  try {
+    return await api(req, env, url, exec);
+  } catch (e) {
+    if (e instanceof HttpError || e instanceof DomainError || e instanceof ValidationError) {
+      return json({ error: e.message, field: e.field }, e.status);
+    }
+    console.error(e);
+    return json({ error: 'Ocurrió un error inesperado. Intenta de nuevo.' }, 500);
+  }
+}
+
 export default {
   async fetch(req, env, exec) {
     const url = new URL(req.url);
-    if (url.pathname.startsWith('/media/')) return serveMedia(req, env, url, exec);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    try {
-      return await api(req, env, url, exec);
-    } catch (e) {
-      if (e instanceof HttpError || e instanceof DomainError || e instanceof ValidationError) {
-        return json({ error: e.message, field: e.field }, e.status);
-      }
-      console.error(e);
-      return json({ error: 'Ocurrió un error inesperado. Intenta de nuevo.' }, 500);
-    }
+    const blocked = enforceTransport(req, url);
+    if (blocked) return blocked;
+    // la página (y lo demás de public/) lleva sus cabeceras desde public/_headers
+    if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/media/')) return env.ASSETS.fetch(req);
+    return withSecurityHeaders(await handle(req, env, url, exec));
   },
 };

@@ -259,3 +259,6 @@ placeQuads();
 })();
 tileWidths();
 addEventListener('hashchange', () => requestAnimationFrame(tileWidths));
+
+// "Desliza": baja una pantalla (antes era un onclick en línea, que la CSP bloquea)
+document.querySelector('.scroll-cue')?.addEventListener('click', e => { e.preventDefault(); scrollBy({ top: innerHeight, behavior: 'smooth' }); });
