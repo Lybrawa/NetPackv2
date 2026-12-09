@@ -142,7 +142,7 @@ export async function renderEntregas(el, code) {
       <dt>Llegó</dt><dd>${s.arrived_at ? when(s.arrived_at) : '—'}</dd><dt>Estado</dt><dd>${badge(s.status)}</dd>
       <dt>Cobro</dt><dd>${raw(paid ? '<span class="badge b-green" style="font-size:.78rem">Pagado</span>' : `<span class="mono" style="color:var(--gold)">${money(s.total_cents)} ${s.pay_status === 'por_verificar' ? 'por verificar' : 'pendiente'}</span>`)}</dd></dl></div>
     <form class="card card-b" id="del-form" style="display:grid;gap:14px;align-content:start" novalidate>
-      <div class="field"><label for="del-dni">Documento de quien recoge</label><input class="mono" id="del-dni" name="dni" inputmode="numeric" autocomplete="off"${raw(ready ? '' : ' disabled')}><small id="del-match"></small></div>
+      <div class="field"><label for="del-dni">Documento de quien recoge</label><input class="mono" id="del-dni" name="dni" inputmode="numeric" autocomplete="off" required${raw(ready ? '' : ' disabled')}><small id="del-match"></small></div>
       <div class="field"><label for="del-photo">Foto de la entrega (opcional)</label><input type="file" id="del-photo" accept="image/*" capture="environment"${raw(ready ? '' : ' disabled')}></div>
       ${raw(ready && !paid && s.pay_status === 'pendiente' ? `<a class="btn btn-gold" href="#pagos/${esc(s.code)}"><i data-lucide="wallet"></i>Cobrar ${money(s.total_cents)}</a>` : '')}
       <button class="btn btn-primary" type="submit" id="del-go" disabled><i data-lucide="package-check"></i>Marcar como entregada</button>
@@ -222,7 +222,7 @@ export async function renderPagos(el, code) {
   const f = $('#pay-form', el);
   if (due) {
     const m = $('#pay-method', f);
-    const sync = () => { const cash = m.value === 'efectivo'; $('#pay-op', f).hidden = cash; $('#pay-proof-f', f).hidden = cash; $('#pay-go', f).textContent = cash ? `Registrar ${money(ship.total_cents)} en efectivo` : 'Registrar pago para verificar'; };
+    const sync = () => { const cash = m.value === 'efectivo'; $('#pay-op', f).hidden = cash; $('#pay-opn', f).required = !cash; $('#pay-proof-f', f).hidden = cash; $('#pay-go', f).textContent = cash ? `Registrar ${money(ship.total_cents)} en efectivo` : 'Registrar pago para verificar'; };
     m.addEventListener('change', sync); sync();
     f.addEventListener('submit', async e => {
       e.preventDefault();

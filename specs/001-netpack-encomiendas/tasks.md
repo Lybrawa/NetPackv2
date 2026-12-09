@@ -53,6 +53,7 @@
 - [x] T023 Crear D1 remoto, aplicar migraciones, secreto del admin y `wrangler deploy`
 - [x] T024 `quickstart.md` con los comandos de operación
 - [x] T025 Mi perfil (foto, nombre, celular, correo, contraseña) con migración `0003_perfil.sql`; fondo de courier (muelle de noche y de día según el tema) y botón de tema arriba a la derecha
+- [x] T026 Archivos en R2 (bucket `netpack-media`): fotos y videos del sitio en `sitio/` (`npm run media:remote`), fotos de perfil, entregas, constancias y QR subidos por el Worker; `GET /media/*` sirve los públicos y exige sesión para los privados
 
 ## Dependencies
 

@@ -63,7 +63,12 @@ async function users(body, reload) {
       <div class="field" data-for="vehicle"><label>Vehículo</label><select name="vehicle_id">${opts(cache.vehicles.filter(v => v.active), u.vehicle_id, x => `${x.plate} · ${x.model}`, 'Elige un vehículo')}</select></div></div>
     ${u.id ? `<label class="check"><input type="checkbox" name="active"${u.active ? ' checked' : ''}>Usuario activo</label>` : `<div class="field"><label>Contraseña temporal</label><input name="password" type="text" class="mono" minlength="8" required autocomplete="off"><small>Se le pedirá cambiarla en su primer ingreso.</small></div>`}`;
   const roleSync = f => {
-    const sync = () => { const r = f.role.value; f.querySelector('[data-for=agency]').hidden = r === 'chofer'; f.querySelector('[data-for=vehicle]').hidden = r !== 'chofer'; };
+    const sync = () => {
+      const r = f.role.value;
+      f.querySelector('[data-for=agency]').hidden = r === 'chofer'; f.querySelector('[data-for=vehicle]').hidden = r !== 'chofer';
+      // atención necesita agencia y el chofer un vehículo (lo exige el servidor)
+      f.agency_id.required = r === 'atencion'; f.vehicle_id.required = r === 'chofer';
+    };
     f.role.addEventListener('change', sync); sync();
   };
   body.querySelector('[data-add]').addEventListener('click', () => formDialog('Nuevo usuario', form(), async d => { await api('POST', '/api/admin/users', d); toast('Usuario creado.'); reload(); }, { after: roleSync }));
@@ -185,9 +190,9 @@ async function settingsTab(body) {
   body.innerHTML = `<form class="card-b" id="set-form" style="display:grid;gap:16px;max-width:640px" novalidate>
     <p class="muted">Se suman al flete cuando se eligen en el registro.</p>
     <div class="grid-3">
-      <div class="field"><label>Caja NetPack (S/)</label><input name="box" class="mono" value="${(s.box_cents / 100).toFixed(2)}"></div>
-      <div class="field"><label>Sobre o bolsa (S/)</label><input name="envelope" class="mono" value="${(s.envelope_cents / 100).toFixed(2)}"></div>
-      <div class="field"><label>Entrega a domicilio (S/)</label><input name="home" class="mono" value="${(s.home_cents / 100).toFixed(2)}"></div></div>
+      <div class="field"><label>Caja NetPack (S/)</label><input name="box" class="mono" value="${(s.box_cents / 100).toFixed(2)}" required></div>
+      <div class="field"><label>Sobre o bolsa (S/)</label><input name="envelope" class="mono" value="${(s.envelope_cents / 100).toFixed(2)}" required></div>
+      <div class="field"><label>Entrega a domicilio (S/)</label><input name="home" class="mono" value="${(s.home_cents / 100).toFixed(2)}" required></div></div>
     <p class="form-err" hidden></p><div><button class="btn btn-primary" type="submit">Guardar precios</button></div></form>`;
   const f = $('#set-form', body);
   f.addEventListener('submit', async e => {

@@ -1,5 +1,5 @@
 // Vistas públicas: portada (agencias y tarifas), rastreo, ingreso y cambio de contraseña.
-import { $, $$, api, html, raw, esc, money, when, normCode, STATUS, icons, showFieldError } from './core.js';
+import { $, $$, api, html, raw, esc, money, when, normCode, STATUS, icons, showFieldError, debounce } from './core.js';
 import { road, allRoads, side } from './map.js';
 
 let info = null;
@@ -114,18 +114,82 @@ function trackView(t, agencies) {
     </div>`;
 }
 
+// Cloudflare Turnstile en el ingreso. El servidor dice si está activo y con qué clave de sitio;
+// el script de Cloudflare se carga solo la primera vez que se abre esta pantalla.
+const captcha = { key: undefined, id: null, script: null };
+
+function loadTurnstile() {
+  captcha.script ??= new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = ok;
+    s.onerror = () => { captcha.script = null; fail(new Error('turnstile')); };
+    document.head.append(s);
+  });
+  return captcha.script;
+}
+
+// El tamaño flexible de Turnstile necesita 300 px; en celulares angostos se usa el compacto.
+const captchaSize = () => $('#login-form').clientWidth >= 300 ? 'flexible' : 'compact';
+
+function drawCaptcha() {
+  const box = $('#login-captcha');
+  if (captcha.id !== null) window.turnstile.remove(captcha.id);
+  captcha.size = captchaSize();
+  box.classList.toggle('flex', captcha.size === 'flexible');
+  captcha.id = window.turnstile.render(box, {
+    sitekey: captcha.key,
+    action: 'login',
+    language: 'es',
+    size: captcha.size,
+    theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+  });
+}
+
+export async function mountLoginCaptcha() {
+  const box = $('#login-captcha');
+  if (captcha.key === undefined) {
+    captcha.key = (await api('GET', '/api/auth/config').catch(() => ({ turnstile: null }))).turnstile;
+    // al cambiar de tema el widget se vuelve a dibujar con los colores nuevos
+    if (captcha.key) new MutationObserver(() => { if (captcha.id !== null && $('#v-login').classList.contains('active')) drawCaptcha(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // al girar el celular o cambiar el ancho, se redibuja solo si cambia el tamaño que corresponde
+    if (captcha.key) addEventListener('resize', debounce(() => {
+      if (captcha.id !== null && $('#v-login').classList.contains('active') && captchaSize() !== captcha.size) drawCaptcha();
+    }, 200));
+  }
+  if (!captcha.key) return;
+  box.hidden = false;
+  try {
+    await loadTurnstile();
+    drawCaptcha();
+  } catch {
+    box.innerHTML = '<p class="captcha-off">No se pudo cargar la verificación de seguridad. Revisa tu conexión y recarga la página.</p>';
+  }
+}
+
 export function bindLogin({ onLogin }) {
   const f = $('#login-form');
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const err = f.querySelector('.form-err'); err.hidden = true;
+    let token;
+    if (captcha.key) {
+      token = captcha.id !== null ? window.turnstile.getResponse(captcha.id) : '';
+      if (!token) { err.textContent = 'Completa la verificación de seguridad.'; err.hidden = false; return; }
+    }
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
     try {
-      const { user } = await api('POST', '/api/auth/login', { username: f.username.value, password: f.password.value });
+      const { user } = await api('POST', '/api/auth/login', { username: f.username.value, password: f.password.value, captcha: token });
       f.password.value = '';
       onLogin(user);
     } catch (ex) { err.textContent = ex.message; err.hidden = false; }
-    finally { btn.disabled = false; }
+    finally {
+      btn.disabled = false;
+      // cada respuesta de Turnstile sirve una sola vez
+      if (captcha.id !== null) window.turnstile.reset(captcha.id);
+    }
   });
 }
 

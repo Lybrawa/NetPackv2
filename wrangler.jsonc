@@ -7,7 +7,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/media/*"]
   },
   "d1_databases": [
     {
@@ -17,5 +17,10 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "netpack-media" }
+  ],
+  // clave pública del widget de Turnstile; el secreto va con `wrangler secret put TURNSTILE_SECRET`
+  "vars": { "TURNSTILE_SITE_KEY": "0x4AAAAAAGlb9lCYdReICddB" },
   "observability": { "enabled": true }
 }

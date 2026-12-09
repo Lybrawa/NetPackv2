@@ -9,7 +9,9 @@
     "test": "node --test test/",
     "db:local": "wrangler d1 migrations apply netpack --local",
     "db:remote": "wrangler d1 migrations apply netpack --remote",
-    "deploy": "npm test && wrangler d1 migrations apply netpack --remote && wrangler deploy"
+    "deploy": "npm test && wrangler d1 migrations apply netpack --remote && npm run media:remote && wrangler deploy",
+    "media:local": "node scripts/subir-medios.mjs --local",
+    "media:remote": "node scripts/subir-medios.mjs --remote"
   },
   "devDependencies": {
     "wrangler": "^4.171.1"

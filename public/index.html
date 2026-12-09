@@ -18,7 +18,6 @@
 </head>
 <body>
 <div class="bg-photo panel" aria-hidden="true"></div><div class="bg-photo acceso" aria-hidden="true"></div>
-<div class="sky" aria-hidden="true"><i></i><i></i><b class="horizon"><span class="surface"></span><span class="clouds"></span></b></div>
 
 <!-- ===================== PÚBLICO: PORTADA ===================== -->
 <section class="view" id="v-inicio" data-zone="public">
@@ -29,22 +28,22 @@
       <a href="#agencias">Agencias</a>
       <a href="#tarifas">Tarifas</a>
     </nav>
-    <div class="nav-end"><button class="theme-btn" type="button" aria-label="Cambiar entre modo claro y oscuro" data-theme-toggle><span class="t-moon"><i data-lucide="moon"></i></span><span class="t-sun"><i data-lucide="sun"></i></span></button><a class="btn btn-primary btn-sm" href="#login">Ingreso del personal</a></div>
+    <div class="nav-end"><button class="theme-btn" type="button" aria-label="Cambiar entre modo claro y oscuro" data-theme-toggle><span class="t-moon"><i data-lucide="moon"></i></span><span class="t-sun"><i data-lucide="sun"></i></span></button><a class="btn btn-sm btn-staff" href="#login">Ingreso del personal</a></div>
   </header>
 
   <div class="story" id="recorrido">
     <div class="stage">
       <canvas id="globe" aria-hidden="true" style="display:none"></canvas>
 
-      <!-- 0 · la Tierra en video (MP4/WebM en loop, hecho a partir de mundo.gif) -->
+      <!-- 0 · la Tierra en video (MP4/WebM en loop, recorte 2K de mundo-loop-8k) -->
       <div class="earth" aria-hidden="true">
-        <video class="ev on" id="home-earth" muted loop playsinline autoplay preload="auto" poster="assets/tierra.jpg" aria-hidden="true"><source src="assets/tierra.webm" type="video/webm"><source src="assets/tierra.mp4" type="video/mp4"></video>
+        <video class="ev on" id="home-earth" muted loop playsinline autoplay preload="auto" poster="/media/sitio/mundo-2k.jpg" aria-hidden="true"><source src="/media/sitio/mundo-2k.webm" type="video/webm"><source src="/media/sitio/mundo-2k.mp4" type="video/mp4"></video>
       </div>
 
       <!-- 1 · agencia: el que atiende muestra el QR -->
       <div class="scene agency" aria-hidden="true">
         <div class="frame">
-          <img class="photo" src="assets/agencia.jpg" alt="">
+          <img class="photo" src="/media/sitio/agencia.jpg" alt="">
           <div class="photo-shade"></div>
           <div class="mapped stand" data-quad="590,466 718,464 740,659 597,662">
             <div class="stand-top">Paga aquí <span>Plin · Yape</span></div>
@@ -60,7 +59,7 @@
         <div class="track">
           <div>
             <div class="frame pay-frame">
-              <img class="photo" src="assets/pago.jpg" alt="">
+              <img class="photo" src="/media/sitio/pago.jpg" alt="">
               <div class="pay-tint"></div>
               <div class="mapped pay-phone" data-quad="514,147 711,128 806,557 612,594">
               <div class="screen ib">
@@ -83,7 +82,7 @@
           </div>
           <div>
             <div class="frame sec-frame">
-              <img class="photo" src="assets/seguridad.jpg" alt="">
+              <img class="photo" src="/media/sitio/seguridad.jpg" alt="">
               <div class="mapped lap" data-quad="170,263 670,263 671,552 167,552">
                 <div class="lscreen">
                   <div class="lbar"><i></i><i></i><i></i><span class="url"><i data-lucide="lock"></i>netpack.pe/rastreo/NPK-2026-0147</span></div>
@@ -176,7 +175,7 @@
     <form class="track-form" data-track style="margin:0;max-width:360px"><input aria-label="Código de guía" placeholder="NPK-2026-0001" autocomplete="off" spellcheck="false"><button class="btn btn-primary btn-sm" aria-label="Buscar"><i data-lucide="search"></i></button></form>
     <div class="nav-end"><button class="theme-btn" type="button" aria-label="Cambiar entre modo claro y oscuro" data-theme-toggle><span class="t-moon"><i data-lucide="moon"></i></span><span class="t-sun"><i data-lucide="sun"></i></span></button></div>
   </header>
-  <div class="track-earth" aria-hidden="true"><video class="ev on" muted loop playsinline autoplay preload="none" poster="assets/tierra.jpg" aria-hidden="true"><source src="assets/tierra.webm" type="video/webm"><source src="assets/tierra.mp4" type="video/mp4"></video></div>
+  <div class="track-earth" aria-hidden="true"><video class="ev on" muted loop playsinline autoplay preload="none" poster="/media/sitio/mundo-2k.jpg" aria-hidden="true"><source src="/media/sitio/mundo-2k.webm" type="video/webm"><source src="/media/sitio/mundo-2k.mp4" type="video/mp4"></video></div>
   <div class="track-page" id="track-page" aria-live="polite"></div>
 </section>
 
@@ -189,7 +188,8 @@
       <p>Usa la cuenta que te entregó el administrador.</p>
       <form id="login-form" novalidate>
         <div class="field"><label for="u">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-        <div class="field"><label for="p">Contraseña</label><input id="p" name="password" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="p">Contraseña</label><div class="pw"><input id="p" name="password" type="password" autocomplete="current-password" required><button class="pw-eye" type="button" aria-label="Mostrar contraseña" aria-pressed="false" data-pw-toggle><span class="e-show"><i data-lucide="eye"></i></span><span class="e-hide"><i data-lucide="eye-off"></i></span></button></div></div>
+        <div class="captcha" id="login-captcha" hidden></div>
         <p class="form-err" role="alert" hidden></p>
         <button class="btn btn-primary" type="submit">Ingresar</button>
         <a href="#inicio" style="color:var(--dim);font-size:.88rem;text-align:center">Volver al rastreo público</a>
@@ -206,9 +206,9 @@
       <h1>Crea tu <em>contraseña.</em></h1>
       <p id="clave-intro">Tu contraseña es temporal. Elige una nueva de al menos 8 caracteres.</p>
       <form id="clave-form" novalidate>
-        <div class="field"><label for="c0">Contraseña actual</label><input id="c0" name="current" type="password" autocomplete="current-password" required></div>
-        <div class="field"><label for="c1">Nueva contraseña</label><input id="c1" name="next" type="password" autocomplete="new-password" minlength="8" required></div>
-        <div class="field"><label for="c2">Repite la nueva contraseña</label><input id="c2" name="next2" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="field"><label for="c0">Contraseña actual</label><div class="pw"><input id="c0" name="current" type="password" autocomplete="current-password" required><button class="pw-eye" type="button" aria-label="Mostrar contraseña" aria-pressed="false" data-pw-toggle><span class="e-show"><i data-lucide="eye"></i></span><span class="e-hide"><i data-lucide="eye-off"></i></span></button></div></div>
+        <div class="field"><label for="c1">Nueva contraseña</label><div class="pw"><input id="c1" name="next" type="password" autocomplete="new-password" minlength="8" required><button class="pw-eye" type="button" aria-label="Mostrar contraseña" aria-pressed="false" data-pw-toggle><span class="e-show"><i data-lucide="eye"></i></span><span class="e-hide"><i data-lucide="eye-off"></i></span></button></div></div>
+        <div class="field"><label for="c2">Repite la nueva contraseña</label><div class="pw"><input id="c2" name="next2" type="password" autocomplete="new-password" minlength="8" required><button class="pw-eye" type="button" aria-label="Mostrar contraseña" aria-pressed="false" data-pw-toggle><span class="e-show"><i data-lucide="eye"></i></span><span class="e-hide"><i data-lucide="eye-off"></i></span></button></div></div>
         <p class="form-err" role="alert" hidden></p>
         <button class="btn btn-primary" type="submit">Guardar contraseña</button>
         <button class="btn btn-ghost" type="button" data-logout>Salir</button>
@@ -220,8 +220,9 @@
 <!-- ===================== PERSONAL ===================== -->
 <div class="view" id="v-staff" data-zone="staff">
   <div class="shell">
-    <aside class="side" aria-label="Módulos">
+    <aside class="side" id="staff-side" aria-label="Módulos">
       <a class="brand" href="#panel" aria-label="NetPack, panel"><svg class="logo" aria-hidden="true" focusable="false" viewBox="0 -27.0 429.6 99.0"><g transform="translate(-6.22 -24.52) scale(1.1905)"><path d="M13.63 29.00 L50.00 8.00 L86.37 29.00" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="8.82" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.63 71.00 L13.63 29.00 L86.37 71.00 L86.37 29.00" fill="none" stroke="currentColor" stroke-width="8.82" stroke-linecap="round" stroke-linejoin="round"/><circle cx="86.37" cy="29.00" r="8.4" fill="#F2B65A"/><circle cx="13.63" cy="71.00" r="1.9" fill="currentColor" fill-opacity="0"/></g><path transform="translate(122.60 0)" d="M4.5 55.5 V4.5 L29.5 55.5 V4.5 M47.50 39 H80.50 A16.5 16.5 0 1 0 76.64 49.61 M102 6 V50 Q102 55.5 111 55.5 H114  M95.5 22.5 H113 M126.5 55.5 V4.5 H138 A17.54 17.54 0 0 1 138 39.58 H126.5 M206.54 39 A16.5 16.5 0 1 0 173.54 39 A16.5 16.5 0 1 0 206.54 39 M206.54 22.5 V55.5 M251.71 27.33 A16.5 16.5 0 1 0 251.71 50.67 M269.53999999999996 4.5 V55.5 M295.03999999999996 22.5 L269.53999999999996 44 M279.03999999999996 36 L296.03999999999996 55.5" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <button class="side-toggle" type="button" aria-label="Contraer barra lateral" title="Contraer barra lateral" aria-expanded="true" aria-controls="staff-side" data-side-toggle><span class="st-close"><i data-lucide="panel-left-close"></i></span><span class="st-open"><i data-lucide="panel-left-open"></i></span></button>
       <a href="#panel" data-roles="admin atencion"><i data-lucide="layout-dashboard"></i>Inicio</a>
       <a href="#registro" data-roles="admin atencion"><i data-lucide="package-plus"></i>Registrar encomienda</a>
       <a href="#agencia" data-roles="admin atencion"><i data-lucide="warehouse"></i>Llegadas y salidas</a>
@@ -232,7 +233,7 @@
       <a href="#admin" data-roles="admin"><i data-lucide="settings-2"></i>Administración</a>
       <a href="#perfil" class="side-me"><i data-lucide="circle-user-round"></i>Mi perfil</a>
       <button class="side-out" type="button" data-logout><i data-lucide="log-out"></i>Salir</button>
-      <div class="who"><a class="who-me" href="#perfil" title="Mi perfil"><span id="who-av"></span><strong id="who-name"></strong><span id="who-role"></span></a><button class="who-out" type="button" data-logout><i data-lucide="log-out"></i>Salir</button></div>
+      <div class="who"><a class="who-me" href="#perfil" title="Mi perfil"><span id="who-av"></span><strong id="who-name"></strong><span id="who-role"></span></a><button class="who-out" type="button" title="Salir" data-logout><i data-lucide="log-out"></i>Salir</button></div>
     </aside>
     <main class="main" id="staff-main">
       <button class="theme-btn staff-theme" type="button" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar entre modo claro y oscuro" data-theme-toggle><span class="t-moon"><i data-lucide="moon"></i></span><span class="t-sun"><i data-lucide="sun"></i></span></button>

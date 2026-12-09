@@ -1,5 +1,6 @@
 // Cobros con efectivo, Yape, Plin o transferencia Interbank y su verificación.
-import { HttpError, all, first, stmt, int, dataImage } from '../http.js';
+import { HttpError, all, first, stmt, int } from '../http.js';
+import { storeImage } from '../media.js';
 import * as v from '../domain/validate.js';
 import { limaDay, limaDayStartUtc, nowIso } from '../domain/time.js';
 import { loadShipment, needAgency } from '../data.js';
@@ -42,7 +43,7 @@ export async function create({ env, user, body }) {
   if (op && await first(env, 'SELECT 1 FROM payments WHERE method = ? AND op_number = ?', method, op)) {
     throw new HttpError(409, 'Ese número de operación ya fue registrado.');
   }
-  const proofImg = dataImage(body.proof, 'La captura de la constancia');
+  const proofImg = await storeImage(env, body.proof, 'constancias', { label: 'La captura de la constancia' });
   const at = nowIso(), cash = method === 'efectivo';
   await env.DB.batch([
     stmt(env, `INSERT INTO payments (shipment_id, method, amount_cents, op_number, proof, status, agency_id, created_by, created_at, verified_by, verified_at)

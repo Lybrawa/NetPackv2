@@ -31,8 +31,9 @@
 ## Fotos
 
 - **Decision**: el navegador reduce la foto a 1280 px de lado y JPEG 0.72; si pasa de 300 KB baja la
-  calidad hasta 0.4 y si aún excede la rechaza. Se guarda como data URL en D1.
-- **Rationale**: D1 admite filas de hasta 2 MB; sin R2.
+  calidad hasta 0.4 y si aún excede la rechaza. El Worker la guarda en R2 (`netpack-media`) y D1
+  solo guarda la ruta `/media/<carpeta>/<uuid>.<ext>`. Enmienda 1.1.0: antes se guardaba como data URL en D1.
+- **Rationale**: la base queda liviana y las fotos privadas se sirven solo con sesión; R2 gratis cubre 10 GB.
 
 ## Horas
 

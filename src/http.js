@@ -15,10 +15,11 @@ const MAX_BODY = 1_500_000;
 
 export async function readBody(req) {
   if (!['POST', 'PUT'].includes(req.method)) return {};
-  if (!(req.headers.get('content-type') || '').startsWith('application/json')) throw new HttpError(415, 'Se esperaba JSON.');
   const text = await req.text();
-  if (text.length > MAX_BODY) throw new HttpError(413, 'Los datos enviados son demasiado grandes.');
+  // acciones como verificar o rechazar un pago se envían sin cuerpo (y sin content-type)
   if (!text) return {};
+  if (!(req.headers.get('content-type') || '').startsWith('application/json')) throw new HttpError(415, 'Se esperaba JSON.');
+  if (text.length > MAX_BODY) throw new HttpError(413, 'Los datos enviados son demasiado grandes.');
   try { return JSON.parse(text); } catch { throw new HttpError(400, 'JSON no válido.'); }
 }
 
@@ -48,12 +49,3 @@ export const int = (v, label = 'El valor') => {
   if (!Number.isInteger(n) || n <= 0) throw new HttpError(400, `${label} no es válido.`);
   return n;
 };
-
-// Imagen en data URL (foto de entrega, constancia, QR de cobro). Máximo ~300 KB de imagen.
-export function dataImage(v, label = 'La imagen') {
-  if (v == null || v === '') return null;
-  const s = String(v);
-  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) throw new HttpError(400, `${label} no es una imagen válida.`);
-  if (s.length > 410_000) throw new HttpError(413, `${label} pesa más de 300 KB; toma otra con menos resolución.`);
-  return s;
-}

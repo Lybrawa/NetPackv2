@@ -46,9 +46,9 @@ export function renderProfile(el, { onChange }) {
       <div class="card-h"><h3>Contraseña</h3></div>
       <div class="card-b">
         <div class="grid-3">
-          <div class="field"><label for="pw0">Contraseña actual</label><input id="pw0" name="current" type="password" autocomplete="current-password"></div>
-          <div class="field"><label for="pw1">Nueva contraseña</label><input id="pw1" name="next" type="password" autocomplete="new-password" minlength="8"></div>
-          <div class="field"><label for="pw2">Repite la nueva</label><input id="pw2" name="next2" type="password" autocomplete="new-password"></div>
+          <div class="field"><label for="pw0">Contraseña actual</label><input id="pw0" name="current" type="password" autocomplete="current-password" required></div>
+          <div class="field"><label for="pw1">Nueva contraseña</label><input id="pw1" name="next" type="password" autocomplete="new-password" minlength="8" required></div>
+          <div class="field"><label for="pw2">Repite la nueva</label><input id="pw2" name="next2" type="password" autocomplete="new-password" required></div>
         </div>
         <p class="muted small">Al cambiarla se cierran tus sesiones en otros equipos.</p>
         <p class="form-err" role="alert" hidden></p>

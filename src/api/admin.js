@@ -1,5 +1,6 @@
 // Administración: usuarios, agencias, vehículos, rutas, tarifas y ajustes.
-import { HttpError, all, first, run, stmt, int, dataImage } from '../http.js';
+import { HttpError, all, first, run, stmt, int } from '../http.js';
+import { storeImage, dropImage } from '../media.js';
 import * as v from '../domain/validate.js';
 import { ROLES } from '../domain/permissions.js';
 import { hashPassword } from '../auth.js';
@@ -80,13 +81,13 @@ function agencyFields(b) {
     pay_holder: v.text(b.pay_holder, { max: 80, label: 'El titular' }),
     pay_account: v.text(b.pay_account, { max: 40, label: 'La cuenta' }),
     pay_cci: v.text(b.pay_cci, { max: 40, label: 'El CCI' }),
-    qr_image: dataImage(b.qr_image, 'El QR de cobro'),
     active: b.active === false ? 0 : 1,
   };
 }
 
 export async function createAgency({ env, body }) {
   const f = agencyFields(body);
+  f.qr_image = await storeImage(env, body.qr_image, 'qr', { label: 'El QR de cobro' });
   if (!/^[A-Z]{3}$/.test(f.code)) throw new HttpError(400, 'El código de agencia son 3 letras.');
   const cols = Object.keys(f);
   try { await run(env, `INSERT INTO agencies (${cols}) VALUES (${cols.map(() => '?')})`, ...cols.map(k => f[k])); }
@@ -97,9 +98,14 @@ export async function createAgency({ env, body }) {
 export async function updateAgency({ env, params, body }) {
   const f = agencyFields(body);
   delete f.code;
-  if (body.keep_qr) delete f.qr_image;
+  const id = int(params.id, 'La agencia');
+  if (!body.keep_qr) {
+    const old = await first(env, 'SELECT qr_image FROM agencies WHERE id = ?', id);
+    f.qr_image = await storeImage(env, body.qr_image, 'qr', { label: 'El QR de cobro' });
+    if (old?.qr_image && old.qr_image !== f.qr_image) await dropImage(env, old.qr_image);
+  }
   const cols = Object.keys(f);
-  await run(env, `UPDATE agencies SET ${cols.map(c => `${c} = ?`)} WHERE id = ?`, ...cols.map(k => f[k]), int(params.id, 'La agencia'));
+  await run(env, `UPDATE agencies SET ${cols.map(c => `${c} = ?`)} WHERE id = ?`, ...cols.map(k => f[k]), id);
   return { ok: true };
 }
 

@@ -2,6 +2,7 @@
 // y en la base solo se guarda su hash.
 import { HttpError, first, run, getCookie } from './http.js';
 import * as v from './domain/validate.js';
+import { storeImage, dropImage } from './media.js';
 
 const ITERATIONS = 100_000;
 const SESSION_HOURS = 12;
@@ -39,22 +40,19 @@ export const publicUser = u => ({
   phone: u.phone ?? null, email: u.email ?? null, photo: u.photo ?? null,
 });
 
-const MAX_PHOTO = 140_000; // ~100 KB: la foto viaja en cada /api/auth/me
+const MAX_PHOTO = 100_000; // la foto va a R2; en la base queda solo su ruta
 
 // Cada persona edita su propio nombre, foto y datos de contacto. Rol, agencia y vehículo los decide administración.
 export async function updateProfile(env, user, body) {
   const name = v.name(body.name, 'name');
   const phone = body.phone ? v.phone(body.phone, 'phone') : null;
   const email = v.email(body.email, 'email');
-  let photo = user.photo ?? null;
+  const old = user.photo ?? null;
+  let photo = old;
   if (body.photo === null || body.photo === '') photo = null;
-  else if (body.photo !== undefined) {
-    const s = String(body.photo);
-    if (!/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(s)) throw new HttpError(400, 'La foto no es una imagen válida.', 'photo');
-    if (s.length > MAX_PHOTO) throw new HttpError(413, 'La foto pesa demasiado; elige otra.', 'photo');
-    photo = s;
-  }
+  else if (body.photo !== undefined) photo = await storeImage(env, body.photo, 'perfiles', { label: 'La foto', maxBytes: MAX_PHOTO, field: 'photo' });
   await run(env, 'UPDATE users SET name = ?, phone = ?, email = ?, photo = ? WHERE id = ?', name, phone, email, photo, user.id);
+  if (old && old !== photo) await dropImage(env, old);
   return publicUser({ ...user, name, phone, email, photo });
 }
 

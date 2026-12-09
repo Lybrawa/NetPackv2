@@ -30,7 +30,7 @@ qrcode-generator (QR) desde unpkg; fuentes de Google Fonts
 D1 por petición típica
 
 **Constraints**: plan gratuito (100k peticiones/día, D1 5M lecturas y 100k escrituras/día, 50
-consultas por invocación); sin R2
+consultas por invocación); R2 dentro de su capa gratuita
 
 **Scale/Scope**: 4 agencias, ~20 usuarios, hasta 500 guías al día
 
@@ -38,7 +38,7 @@ consultas por invocación); sin R2
 
 | Principio | Cómo se cumple |
 | --- | --- |
-| I. Cloudflare gratis | Worker + Static Assets + D1. Sin R2, KV de pago ni Durable Objects. Fotos reducidas en el navegador. |
+| I. Cloudflare gratis | Worker + Static Assets + D1 + R2 (capa gratuita). Sin KV de pago ni Durable Objects. Fotos reducidas en el navegador y guardadas en R2. |
 | II. Privacidad | `/api/public/track/:code` arma una respuesta propia con iniciales; nunca serializa la fila completa. Prueba de dominio sobre `maskName`. |
 | III. Roles | `requireRole()` en cada ruta; atención limitada a su agencia y chofer a su vehículo en el servidor. Pruebas de `can()`. |
 | IV. Trazabilidad | Tabla `events` sin UPDATE/DELETE (triggers que abortan). Toda transición pasa por `applyEvent()` en un `batch`. Horas en UTC, se muestran en America/Lima. |

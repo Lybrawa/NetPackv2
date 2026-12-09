@@ -173,13 +173,14 @@ export async function renderRegistro(el) {
     el.innerHTML = String(top('Registrar encomienda')) + '<div class="content"><div class="card card-b"><p>Para registrar encomiendas tu usuario necesita una agencia. Asígnala en Administración, Usuarios.</p></div></div>';
     return;
   }
-  const cat = await api('GET', '/api/catalog');
+  // el QR de cobro de la agencia se muestra en el paso Cobro, igual que en Pagos
+  const [cat, payQr] = await Promise.all([api('GET', '/api/catalog'), api('GET', '/api/payments/qr').catch(() => null)]);
   session.catalog = cat;
   if (!reg) reg = blank();
   if (!reg.data.dest_id && cat.destinations[0]) reg.data.dest_id = String(cat.destinations[0].dest_id);
   el.innerHTML = String(top('Registrar encomienda', esc(`Agencia de origen: ${u.agency_name}`))) + `<div class="content">
     <div class="steps" role="tablist" id="steps">${STEPS.map((s, i) => `<button type="button" data-step="${i}"><b>${i + 1}</b>${s}</button>`).join('')}</div>
-    <div class="wizard"><form class="card card-b" id="reg-form" novalidate>${panes(cat)}
+    <div class="wizard"><form class="card card-b" id="reg-form" novalidate>${panes(cat, payQr)}
       <div class="wiz-foot"><button class="btn btn-ghost" type="button" id="prev"><i data-lucide="arrow-left"></i>Anterior</button>
       <button class="btn btn-primary" type="submit" id="next">Siguiente<i data-lucide="arrow-right"></i></button></div></form>
     <aside class="card card-b summary" id="reg-summary"></aside></div></div>`;
@@ -213,7 +214,7 @@ export async function renderRegistro(el) {
   toggles(f); requote(); go(reg.step, el);
 }
 
-function panes(cat) {
+function panes(cat, qr) {
   const dests = cat.destinations;
   const s = session.catalog.settings;
   const docSel = who => `<select name="${who}.doc_type"><option value="DNI">DNI</option><option value="RUC">RUC</option><option value="CE">Carné de extranjería</option></select>`;
@@ -256,6 +257,12 @@ function panes(cat) {
       <label><input type="radio" name="method" value="plin"><strong>Plin</strong><small>Por verificar</small></label>
       <label><input type="radio" name="method" value="transferencia"><strong>Transferencia</strong><small>Interbank</small></label>
       <label><input type="radio" name="method" value="efectivo"><strong>Efectivo</strong><small>Entra a la caja del día</small></label></div>
+      <div class="reg-qr" id="reg-qr">
+        <div class="qr-big">${qr?.qr_image ? `<img src="${esc(qr.qr_image)}" alt="QR de cobro de la agencia ${esc(qr.name)}">` : '<p class="muted">Administración aún no cargó el QR de cobro de esta agencia.</p>'}</div>
+        <div class="reg-qr-info"><small>Monto a cobrar</small><div class="amount" id="reg-qr-amount">S/ —</div>
+          <p class="muted">El cliente escanea con su app y paga a ${esc(qr?.pay_holder || 'NetPack')}.</p>
+          ${qr?.pay_account ? `<p class="mono small">Interbank ${esc(qr.pay_account)}${qr.pay_cci ? ` · CCI ${esc(qr.pay_cci)}` : ''}</p>` : ''}
+          <div class="wallets"><span>Plin (Interbank)</span><span>Yape</span><span>Otras apps con QR</span></div></div></div>
       <div class="field" id="op-field"><label>Número de operación</label><input class="mono" name="op_number" autocomplete="off" placeholder="Lo ves en la constancia del cliente"><small>El pago quedará por verificar hasta confirmarlo en la cuenta de la empresa.</small></div></div></div>
   <div class="pane" id="label-pane"></div>`;
 }
@@ -286,6 +293,10 @@ function toggles(f) {
   const d = reg.data;
   $('#pay-now', f).hidden = d.pay_mode !== 'origen';
   $('#op-field', f).hidden = d.method === 'efectivo';
+  $('#reg-qr', f).hidden = d.method === 'efectivo';
+  // obligatorios que dependen de lo elegido (la marca naranja y validStep leen `required`)
+  f.elements.op_number.required = d.pay_mode === 'origen' && d.method !== 'efectivo';
+  f.elements['recipient.address'].required = d.delivery_type === 'domicilio';
   $('#addr-field', f).style.opacity = d.delivery_type === 'domicilio' ? 1 : .55;
   const dest = session.catalog.destinations.find(x => String(x.dest_id) === String(d.dest_id));
   const rp = $('#route-pick', f);
@@ -307,6 +318,7 @@ const requote = debounce(async () => {
 function summary() {
   const box = $('#reg-summary'); if (!box) return;
   const d = reg.data, q = reg.quote, cat = session.catalog;
+  const amt = $('#reg-qr-amount'); if (amt) amt.textContent = q ? money(q.total_cents) : 'S/ —';
   const dest = cat.destinations.find(x => String(x.dest_id) === String(d.dest_id));
   const name = id => cat.agencies.find(a => a.id === id)?.name ?? '';
   const mid = dest ? dest.stops.slice(1, -1).map(name).join(', ') || 'Ninguna' : '—';

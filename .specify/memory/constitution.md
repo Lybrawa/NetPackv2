@@ -8,14 +8,17 @@ y rastreo público.
 
 ### I. Todo en el plan gratuito de Cloudflare
 
-- La aplicación MUST correr completa en Cloudflare Workers con Static Assets y una base D1.
-- NO se usan R2, KV para escrituras frecuentes, colas de pago, pasarelas de pago, SMS ni
+- La aplicación MUST correr completa en Cloudflare Workers con Static Assets, una base D1 y
+  un bucket R2 dentro de su capa gratuita (10 GB, 1 M operaciones de escritura y 10 M de
+  lectura al mes).
+- NO se usan KV para escrituras frecuentes, colas de pago, pasarelas de pago, SMS ni
   correo transaccional de pago. Agregar un servicio de pago requiere enmendar esta constitución.
 - Cada diseño MUST respetar los límites free: 100 000 peticiones/día, 10 ms de CPU por
   petición, D1 de 500 MB con 5 M filas leídas y 100 000 escrituras por día, y como máximo
   50 consultas por invocación.
-- Los archivos subidos (fotos de entrega, constancias) MUST comprimirse en el navegador y
-  guardarse en D1 con un límite de 300 KB cada uno.
+- Las fotos y videos de la web, y los archivos subidos (fotos de perfil y de entrega,
+  constancias, QR de cobro), MUST guardarse en R2; D1 guarda solo su ruta. Los subidos MUST
+  comprimirse en el navegador, con un límite de 300 KB cada uno.
 
 Razón: es un proyecto de curso para una empresa pequeña sin presupuesto.
 
@@ -63,7 +66,7 @@ Razón: el cliente y la empresa necesitan saber dónde estuvo cada paquete y qui
 
 ## Restricciones técnicas
 
-- Plataforma: Cloudflare Workers (TypeScript), Static Assets, D1 (SQLite).
+- Plataforma: Cloudflare Workers (TypeScript), Static Assets, D1 (SQLite), R2.
 - Las migraciones de D1 viven en `migrations/` y se aplican con `wrangler d1 migrations`.
 - Los secretos (por ejemplo la contraseña inicial del administrador) van en `wrangler secret`,
   nunca en el repositorio.
@@ -87,4 +90,4 @@ Razón: el cliente y la empresa necesitan saber dónde estuvo cada paquete y qui
 - Cada plan MUST incluir una verificación contra estos principios; toda excepción se
   justifica por escrito en el plan.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
+**Version**: 1.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07

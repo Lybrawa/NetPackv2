@@ -1,7 +1,7 @@
 // NetPack: enrutador de la SPA. Rutas con hash: #inicio, #rastreo/CODIGO, #login, #clave y las del personal.
 import { $, $$, api, icons, toast, esc } from './js/core.js';
 import { session } from './js/session.js';
-import { renderHome, renderTrack, bindTrackForms, bindLogin, bindPassword } from './js/public.js';
+import { renderHome, renderTrack, bindTrackForms, bindLogin, bindPassword, mountLoginCaptcha } from './js/public.js';
 import { renderPanel, renderRegistro, renderGuia, codeFrom } from './js/staff.js';
 import { renderAgencia, renderEntregas, renderPagos, renderChofer } from './js/ops.js';
 import { renderAdmin } from './js/admin.js';
@@ -18,6 +18,7 @@ const STAFF = {
   chofer: { roles: ['chofer'], render: el => renderChofer(el) },
   perfil: { roles: ['admin', 'atencion', 'chofer'], render: el => renderProfile(el, { onChange: setWho }) },
 };
+const HOME_SECTIONS = ['agencias', 'tarifas'];
 const home = u => u.role === 'chofer' ? 'chofer' : 'panel';
 const parse = () => { const [view, ...rest] = (location.hash || '#inicio').slice(1).split('/'); return { view: view || 'inicio', arg: rest.join('/') ? codeFrom(decodeURIComponent(rest.join('/'))) || decodeURIComponent(rest.join('/')) : null }; };
 
@@ -44,7 +45,9 @@ async function render() {
   body.classList.toggle('home', view === 'inicio');
   body.classList.toggle('en-rastreo', view === 'rastreo');
   body.classList.toggle('en-acceso', view === 'login' || view === 'clave');
-  if (view !== 'inicio') $('#v-inicio').classList.add('seen');
+  // #agencias y #tarifas no son pantallas: son secciones de la portada
+  const section = HOME_SECTIONS.includes(view) ? view : null;
+  if (view !== 'inicio' && !section) $('#v-inicio').classList.add('seen');
   $$('.view').forEach(v => v.classList.remove('active'));
 
   if (!staff) {
@@ -54,12 +57,17 @@ async function render() {
     if (view === 'login') {
       if (session.user || await loadSession()) { location.replace(`#${session.user.must_change ? 'clave' : home(session.user)}`); return; }
       setTimeout(() => $('#u').focus(), 50);
+      mountLoginCaptcha();
     }
     if (view === 'clave') {
       if (!session.user && !await loadSession()) { location.replace('#login'); return; }
       $('#clave-intro').textContent = session.user.must_change ? 'Tu contraseña es temporal. Elige una nueva de al menos 8 caracteres.' : 'Elige una nueva contraseña de al menos 8 caracteres.';
     }
-    if (view !== last) scrollTo(0, 0);
+    if (section) {
+      // se espera a que agencias y tarifas estén cargadas para que la sección ya tenga su altura final
+      await homeReady;
+      $(`#${section}`).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } else if (view !== last) scrollTo(0, 0);
     last = view;
     icons();
     return;
@@ -84,14 +92,29 @@ async function render() {
   icons();
 }
 
-// inicio ⇄ rastreo: la Tierra crece y se acomoda (View Transitions), como en el prototipo
+// inicio ⇄ rastreo: la Tierra crece y se acomoda (View Transitions), como en el prototipo.
+// inicio ⇄ ingreso: la Tierra baja y deja ver la foto del acceso; al volver, sube (clases vt-login*).
 let lastView = parse().view;
 addEventListener('hashchange', () => {
   const next = parse().view;
-  const pair = (lastView === 'inicio' && next === 'rastreo') || (lastView === 'rastreo' && next === 'inicio');
+  const from = HOME_SECTIONS.includes(lastView) ? 'inicio' : lastView;
+  const track = (from === 'inicio' && next === 'rastreo') || (from === 'rastreo' && next === 'inicio');
+  const login = from === 'inicio' && next === 'login' ? 'vt-login' : from === 'login' && next === 'inicio' ? 'vt-login-back' : null;
   lastView = next;
-  if (pair && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => render());
-  else render();
+  if ((track || login) && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const root = document.documentElement;
+    if (login) root.classList.add(login);
+    const vt = document.startViewTransition(() => render());
+    if (login) vt.finished.finally(() => {
+      root.classList.remove(login);
+      // la tarjeta del ingreso aparece cuando el planeta ya bajó, fuera de la transición
+      if (login === 'vt-login') {
+        const card = $('#v-login .login');
+        card.classList.add('card-in');
+        card.addEventListener('animationend', () => card.classList.remove('card-in'), { once: true });
+      }
+    });
+  } else render();
 });
 
 document.addEventListener('np:unauthorized', () => { session.user = null; toast('Tu sesión terminó. Vuelve a ingresar.', 'err'); location.hash = 'login'; });
@@ -116,6 +139,49 @@ function toggleTheme(e) {
   vt.finished.finally(() => root.classList.remove('theme-sweep'));
 }
 $$('[data-theme-toggle]').forEach(b => b.addEventListener('click', toggleTheme));
+
+// Safari de iPhone solo aplica :active (p. ej. «Ingreso del personal» en blanco al tocarlo) si hay un escuchador de toques.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+// Barra lateral del personal: el mismo botón la contrae y la vuelve a desplegar; se recuerda la elección.
+function setSide(min) {
+  $('.shell').classList.toggle('side-min', min);
+  const b = $('[data-side-toggle]'), label = min ? 'Desplegar barra lateral' : 'Contraer barra lateral';
+  b.setAttribute('aria-expanded', String(!min));
+  b.setAttribute('aria-label', label);
+  b.title = label;
+  // contraída solo se ven íconos: el nombre del módulo aparece al pasar el mouse
+  $$('.side > a:not(.brand)').forEach(a => { if (min) a.title = a.textContent.trim(); else a.removeAttribute('title'); });
+  // contraída, el logo de NetPack hace de botón para desplegarla
+  const brand = $('.side .brand');
+  brand.setAttribute('aria-label', min ? 'Desplegar barra lateral' : 'NetPack, panel');
+  if (min) { brand.title = 'Desplegar barra lateral'; brand.setAttribute('aria-expanded', 'false'); brand.setAttribute('aria-controls', 'staff-side'); }
+  else { brand.removeAttribute('title'); brand.removeAttribute('aria-expanded'); brand.removeAttribute('aria-controls'); }
+}
+const sideMin = () => $('.shell').classList.contains('side-min') && matchMedia('(min-width: 981px)').matches;
+function saveSide(min) {
+  setSide(min);
+  try { localStorage.setItem('np-side', min ? 'min' : 'full'); } catch { /* modo privado */ }
+}
+try { setSide(localStorage.getItem('np-side') === 'min'); } catch { setSide(false); }
+$('[data-side-toggle]').addEventListener('click', () => saveSide(true));
+$('.side .brand').addEventListener('click', e => { if (sideMin()) { e.preventDefault(); saveSide(false); } });
+
+// El ojo de los campos de contraseña alterna entre mostrar y ocultar el texto.
+function showPw(btn, on) {
+  btn.previousElementSibling.type = on ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', on);
+  btn.setAttribute('aria-label', on ? 'Ocultar contraseña' : 'Mostrar contraseña');
+}
+$$('[data-pw-toggle]').forEach(b => b.addEventListener('click', () => {
+  showPw(b, b.getAttribute('aria-pressed') !== 'true');
+  b.previousElementSibling.focus();
+}));
+// al enviar el formulario o cambiar de pantalla, las contraseñas vuelven a ocultarse
+const hidePws = () => $$('[data-pw-toggle]').forEach(b => showPw(b, false));
+$$('#login-form, #clave-form').forEach(f => f.addEventListener('submit', hidePws, true));
+addEventListener('hashchange', hidePws);
+
 $$('[data-logout]').forEach(b => b.addEventListener('click', async () => {
   await api('POST', '/api/auth/logout', {}).catch(() => {});
   session.user = null; session.catalog = null;
@@ -133,6 +199,16 @@ document.addEventListener('keydown', e => {
 bindTrackForms();
 bindLogin({ onLogin: user => { session.user = user; location.hash = user.must_change ? 'clave' : home(user); } });
 bindPassword({ onDone: async () => { await loadSession(); toast('Contraseña guardada.'); location.hash = home(session.user); } });
-renderHome();
+// un enlace del menú a la dirección actual no dispara hashchange: se hace el desplazamiento a mano
+$$('.pub-nav nav a').forEach(a => a.addEventListener('click', e => {
+  const target = a.getAttribute('href');
+  if (target !== (location.hash || '#inicio')) return;
+  e.preventDefault();
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  if (target === '#inicio') scrollTo({ top: 0, behavior });
+  else $(target).scrollIntoView({ behavior });
+}));
+
+const homeReady = renderHome().catch(() => {});
 // los scripts defer de íconos y QR ya corrieron: los módulos se ejecutan después de ellos
 render();

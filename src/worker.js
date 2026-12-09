@@ -1,4 +1,4 @@
-// NetPack: un solo Worker. /api/* es JSON; el resto lo sirve Static Assets.
+// NetPack: un solo Worker. /api/* es JSON, /media/* sale de R2 y el resto lo sirve Static Assets.
 import { HttpError, json, readBody, checkOrigin } from './http.js';
 import { can } from './domain/permissions.js';
 import { ValidationError } from './domain/validate.js';
@@ -12,13 +12,30 @@ import * as pay from './api/payments.js';
 import * as drv from './api/driver.js';
 import * as adm from './api/admin.js';
 import { panel } from './api/panel.js';
+import { serveMedia } from './media.js';
+import { verifyTurnstile, turnstileOn } from './turnstile.js';
+import { cachedJson, bumpCache, invalidates } from './cache.js';
+
+// Consultas frecuentes que se sirven desde la caché (ver src/cache.js).
+const fromCache = {
+  // portada: agencias y tarifas; cambia solo desde Administración
+  info: c => cachedJson(c, { key: 'info', ttl: 600, versioned: true, browser: 60 }, () => pub.info(c)),
+  // rastreo público: 30 s, para que un cambio de estado se vea casi de inmediato
+  track: c => cachedJson(c, { key: `track:${String(c.params.code).toUpperCase()}`, ttl: 30, browser: 15 }, () => pub.track(c)),
+  // catálogo del registro: igual para todo el personal de una agencia
+  catalog: c => cachedJson(c, { key: `catalog:${c.user.agency_id ?? 0}`, ttl: 300, versioned: true, pub: false }, () => ship.catalog(c)),
+};
 
 // [método, ruta, acción requerida (null = público, 'session' = cualquier sesión), manejador]
 const ROUTES = [
-  ['GET', '/api/public/track/:code', null, pub.track],
-  ['GET', '/api/public/info', null, pub.info],
+  ['GET', '/api/public/track/:code', null, fromCache.track],
+  ['GET', '/api/public/info', null, fromCache.info],
 
-  ['POST', '/api/auth/login', null, async ({ env, body }) => {
+  ['GET', '/api/auth/config', null, ({ env }) => json({ turnstile: turnstileOn(env) && env.TURNSTILE_SITE_KEY ? env.TURNSTILE_SITE_KEY : null }, 200,
+    { 'cache-control': 'public, max-age=600' })],
+  ['POST', '/api/auth/login', null, async ({ req, env, body }) => {
+    // el CAPTCHA se comprueba antes de mirar la contraseña, así no cuenta como intento fallido
+    await verifyTurnstile(env, body.captcha, req.headers.get('cf-connecting-ip'));
     const { user, cookie } = await auth.login(env, body.username, body.password);
     return json({ user }, 200, { 'set-cookie': cookie });
   }],
@@ -34,7 +51,7 @@ const ROUTES = [
   ['PUT', '/api/profile', 'session', async ({ env, user, body }) => ({ user: await auth.updateProfile(env, user, body) })],
 
   ['GET', '/api/panel', 'panel:view', panel],
-  ['GET', '/api/catalog', 'shipment:create', ship.catalog],
+  ['GET', '/api/catalog', 'shipment:create', fromCache.catalog],
   ['POST', '/api/quote', 'shipment:create', ship.quote],
   ['POST', '/api/shipments', 'shipment:create', ship.create],
   ['GET', '/api/shipments', 'shipment:list', ship.list],
@@ -82,7 +99,7 @@ const ROUTES = [
   re: new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'),
 }));
 
-async function api(req, env, url) {
+async function api(req, env, url, exec) {
   const match = ROUTES.map(r => ({ r, m: r.re.exec(url.pathname) })).filter(x => x.m);
   if (!match.length) throw new HttpError(404, 'Ruta no encontrada.');
   const hit = match.find(x => x.r.method === req.method);
@@ -90,7 +107,7 @@ async function api(req, env, url) {
   const { r, m } = hit;
 
   checkOrigin(req, url);
-  const ctx = { req, env, url, params: m.groups ?? {}, user: null, body: await readBody(req) };
+  const ctx = { req, env, url, exec, params: m.groups ?? {}, user: null, body: await readBody(req) };
 
   if (r.action) {
     ctx.user = await auth.currentUser(env, req);
@@ -101,15 +118,17 @@ async function api(req, env, url) {
   }
 
   const out = await r.handler(ctx);
+  if (invalidates(req.method, url.pathname)) await bumpCache(env);
   return out instanceof Response ? out : json(out);
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, exec) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/media/')) return serveMedia(req, env, url, exec);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
-      return await api(req, env, url);
+      return await api(req, env, url, exec);
     } catch (e) {
       if (e instanceof HttpError || e instanceof DomainError || e instanceof ValidationError) {
         return json({ error: e.message, field: e.field }, e.status);

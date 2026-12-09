@@ -1,5 +1,6 @@
 // Entrega al destinatario en la agencia de destino.
-import { HttpError, first, stmt, dataImage } from '../http.js';
+import { HttpError, first, stmt } from '../http.js';
+import { storeImage } from '../media.js';
 import * as st from '../domain/status.js';
 import { normalizeCode } from '../domain/validate.js';
 import { nowIso } from '../domain/time.js';
@@ -26,8 +27,8 @@ export async function deliver({ env, user, body }) {
   const ag = needAgency(user);
   const s = await loadShipment(env, user, norm(body.code));
   const c = st.canDeliver(s, ag, body.dni);
-  const photo = dataImage(body.photo, 'La foto de la entrega');
   const at = nowIso();
+  const photo = await storeImage(env, body.photo, 'entregas', { label: 'La foto de la entrega' });
   await env.DB.batch([
     ...changeStatements(env, s, c, { user, agencyId: ag, at }),
     stmt(env, 'INSERT INTO deliveries (shipment_id, receiver_doc, photo, user_id, agency_id, at) VALUES (?, ?, ?, ?, ?, ?)', s.id, s.rcpt_doc, photo, user.id, ag, at),
